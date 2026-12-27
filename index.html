@@ -272,18 +272,21 @@ function santa(t){
 }
 function flyers(front,t){
   if(t<8)return;
-  const q=((t-8)/11)%1, rad0=75+120*q;
+  // the sleigh circles down the tree, keeps circling and climbs back up, again and again
+  const tri=u=>{const m=u%2;return m<=1?m:2-m};
+  const u=(t-8)/11, rad0=75+120*tri(u);
   for(let k=3;k>=0;k--){                       // k=0 sleigh, 1-3 reindeer ahead of it
-    const p=q+(k?26+k*52:0)/(rad0*7*Math.PI);
-    const a=p*7*Math.PI, rad=75+120*p, depth=Math.sin(a);
-    if((depth>0)!==front||p>1.04)continue;
-    const fade=Math.max(0,Math.min(1,p*14,(1.04-p)*12));
+    const uk=u+(k?26+k*52:0)/(rad0*7*Math.PI), p=tri(uk);
+    const a=uk*7*Math.PI, rad=75+120*p, depth=Math.sin(a);
+    if((depth>0)!==front)continue;
+    const fade=Math.min(1,uk*14);
     x.save();x.globalAlpha=fade*(front?1:.75);
     x.translate(rad*Math.cos(a),-385+335*p+rad*.2*depth);
     const sc=.72+.16*depth, dir=depth>0?-1:1;
     // turn smoothly at the sides instead of flipping at once
     const turn=Math.max(.3,Math.min(1,Math.abs(depth)*3));
-    x.scale(sc*dir*turn,sc);x.rotate(.08);
+    x.scale(sc*dir*turn,sc);
+    x.rotate(.09*(uk%2<=1?1:-1)*Math.min(1,p*8,(1-p)*8));   // nose down going down, nose up climbing
     k?deer(t+k*.4,k===3):santa(t);
     for(let i=1;i<6;i++){x.globalAlpha=fade*(1-i/6);if(!k)ell(-40-i*11,14+Math.sin(t*4+i)*6,2,2,'#ffe9a0')}
     x.restore();
@@ -400,24 +403,48 @@ const snowArt=(()=>{const o=document.createElement('canvas');o.width=360;o.heigh
   q.fillStyle=hat;q.beginPath();q.ellipse(60,33,21,4.5,0,0,7);q.fill();q.fillRect(48,8,24,25);q.beginPath();q.ellipse(60,8,12,3,0,0,7);q.fill();
   q.fillStyle='#b8202f';q.fillRect(48,25,24,5);
   return o})();
-// fireworks: rockets climb, then burst into falling sparks
-const FW=['#ff5a8a','#ffd93d','#7ee8ff','#b98cff','#7dffa0','#ff9a3d','#ffffff'];
-let rockets=[],embers=[],nextFw=0;
+// fireworks in the Japanese "hanabi" style: a huge golden willow with coloured flower bursts inside
+const FW=['#ff2f62','#f43fd8','#8f5cff','#1fb2ff','#19e89b','#ffc21a'];
+const GOLD='#ffd58a';
+const SPR={};   // glowing little stars, crosses and rings, drawn once
+[...FW,GOLD].forEach(c=>SPR[c]=['star','x','o','+'].map(shape=>{const o=document.createElement('canvas');o.width=o.height=32;const q=o.getContext('2d');
+  q.translate(16,16);q.strokeStyle=q.fillStyle=c;q.shadowColor=c;q.shadowBlur=6;q.lineWidth=2.4;q.lineCap='round';
+  for(let pass=0;pass<2;pass++){q.beginPath();
+    if(shape==='star'){for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,r=k%2?3:7.5;q.lineTo(Math.cos(a)*r,Math.sin(a)*r)}q.closePath();q.fill()}
+    else if(shape==='o'){q.arc(0,0,4.5,0,7);q.stroke()}
+    else{const d=shape==='x'?4.5:0,e=shape==='x'?4.5:6;
+      if(d){q.moveTo(-d,-d);q.lineTo(d,d);q.moveTo(d,-d);q.lineTo(-d,d)}else{q.moveTo(-e,0);q.lineTo(e,0);q.moveTo(0,-e);q.lineTo(0,e)}q.stroke()}}
+  return o}));
+const sky=document.createElement('canvas'),sq=sky.getContext('2d');   // keeps the fading trails
+let rockets=[],embers=[],pops=[],nextBig=0,nextFw=0;
+const pick=()=>FW[Math.floor(R()*FW.length)];
+function spark(px,py,a,v,c,life,size,drag,grav){embers.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life,L:life,c,s:size,k:Math.floor(R()*4),drag,grav})}
+function ball(px,py,r,c,n){for(let i=0;i<n;i++){const d=Math.sqrt((i+.5)/n);
+  spark(px,py,i*2.39996,r*d*2.3*(.9+R()*.2),c,1.3+R()*.6,6+R()*2.5,.1,14)}}
+function big(px,py){const r=Math.min(W*.47,H*.27)*(bigN%3?.8:1);
+  for(let i=0;i<150;i++){const a=i/150*Math.PI*2+R()*.05,far=i%3===0?.55+R()*.2:i%3===1?.8+R()*.08:1+R()*.06;
+    spark(px,py,a,r*far*1.9,GOLD,2+R()*.9,7+R()*6,.14,42)}
+  for(let k=0;k<8;k++){const a=k/7*Math.PI*2+R()*.4,d=k===7?0:r*(.3+R()*.12);
+    pops.push({t:.22+R()*.3,x:px+Math.cos(a)*d,y:py+Math.sin(a)*d,c:FW[(k+Math.floor(now0))%FW.length],r:r*.23})}}
+let now0=0,bigN=-1;
 function fireworks(now,dt){
-  if(now>nextFw){nextFw=now+180+R()*260;
-    for(let i=R()<.3?2:1;i>0;i--)rockets.push({x:W*(.08+R()*.84),y:H*.85,ty:H*(.06+R()*.4),c:FW[Math.floor(R()*FW.length)]})}
-  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
-  rockets=rockets.filter(r=>{const oy=r.y;r.y-=H*.95*dt;
-    x.strokeStyle='#ffe9a0';x.lineWidth=2;x.beginPath();x.moveTo(r.x,oy+14);x.lineTo(r.x,r.y);x.stroke();
-    if(r.y>r.ty)return true;
-    const n=70,sp=70+R()*80,c2=R()<.4?FW[Math.floor(R()*FW.length)]:r.c;
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+R()*.1,v=sp*(i%3?.75+R()*.3:.45);
-      embers.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%3?r.c:c2})}
+  if(sky.width!==Math.ceil(W)||sky.height!==Math.ceil(H)){sky.width=Math.ceil(W);sky.height=Math.ceil(H)}
+  if(now>nextBig){nextBig=now+1900;bigN++;rockets.push({x:W*([.5,.2,.8][bigN%3]+(R()-.5)*.1),y:H*.8,ty:H*(bigN%3?.14+R()*.2:.2+R()*.05),big:true})}
+  if(now>nextFw){nextFw=now+220+R()*220;rockets.push({x:W*(.04+R()*.92),y:H*.8,ty:H*(.05+R()*.5),c:pick()})}
+  // old light fades slowly, which leaves the long falling trails
+  sq.globalCompositeOperation='destination-out';sq.fillStyle='rgba(0,0,0,'+Math.min(1,dt*5.5)+')';sq.fillRect(0,0,sky.width,sky.height);
+  sq.globalCompositeOperation='source-over';
+  rockets=rockets.filter(o=>{o.y-=H*.85*dt;sq.drawImage(SPR[GOLD][0],o.x-6,o.y-6,12,12);
+    if(o.y>o.ty)return true;
+    if(o.big){now0=R()*6;big(o.x,o.y)}else ball(o.x,o.y,34+R()*20,o.c,30);
     return false});
-  embers=embers.filter(e=>{e.l-=dt*.7;if(e.l<=0)return false;
-    const ox=e.x,oy=e.y,drag=Math.pow(.3,dt);e.vx*=drag;e.vy=e.vy*drag+55*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
-    x.globalAlpha=Math.min(1,e.l*1.4);x.strokeStyle=e.c;x.lineWidth=2.2;x.beginPath();x.moveTo(ox-e.vx*.05,oy-e.vy*.05);x.lineTo(e.x,e.y);x.stroke();return true});
-  x.restore();
+  pops=pops.filter(p=>{p.t-=dt;if(p.t>0)return true;ball(p.x,p.y,p.r,p.c,24);return false});
+  embers=embers.filter(e=>{e.l-=dt;if(e.l<=0)return false;
+    const drag=Math.pow(e.drag,dt);e.vx*=drag;e.vy=e.vy*drag+e.grav*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
+    const f=e.l/e.L;sq.globalAlpha=Math.min(1,f*2.2)*(f<.3&&R()<.35?.25:1);
+    const z=e.s*(.6+.4*f);sq.drawImage(SPR[e.c][e.k],e.x-z,e.y-z,z*2,z*2);return true});
+  sq.globalAlpha=1;
+  x.save();x.globalCompositeOperation='lighter';x.drawImage(sky,0,0,W,H);x.restore();
 }
 function frame(now){
   const dt=Math.min((now-last)/1000,.05);last=now;const t=start===null?-1:(now-start)/1000*SPEED;
@@ -473,7 +500,7 @@ flyers(true,real);
     shooting(now);
     const days=Math.floor((Date.now()-new Date(2024,5,12))/864e5);
     count.style.display='block';top2.style.display='block';top2.style.height=Math.max(0,Math.min(H*.12,Math.max(50,Math.min(H*.82,H-155)-465*S)-34*S-20))+'px';openBtn.style.display='block';voice.style.display='block';count.innerHTML='Together for '+days+' days 💞'+(t<22?'<span>Tap the gifts, the lights and the star ✨</span>':'');x.fillStyle='#fff';x.textAlign='center';x.font=`bold ${Math.round(30*S)}px system-ui`;
-    x.fillText('Merry Christmas,',W/2,Math.max(50,ground-465*S));x.fillText('Ma Dudu ❤️',W/2,Math.max(90,ground-425*S))}
+    x.shadowColor='#0b1030';x.shadowBlur=10;x.fillText('Merry Christmas,',W/2,Math.max(50,ground-465*S));x.fillText('Ma Dudu ❤️',W/2,Math.max(90,ground-425*S));x.shadowBlur=0}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
