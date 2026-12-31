@@ -64,14 +64,18 @@ function frame(now){
   x.globalAlpha=.75;x.fillStyle='#fff';snow.forEach(f=>{f[1]+=dt*f[2]*.018;if(f[1]>1.02)f[1]=-.02;x.beginPath();x.arc(f[0]*W+Math.sin(now/1400+f[3])*9,f[1]*H,f[2],0,7);x.fill()});
   x.globalAlpha=1;requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-// Auld Lang Syne (public domain), a soft music box
+// Pachelbel's Canon in D (public domain), a warm music box
 let ac,master,timer;
-const N={C4:261.6,D4:293.7,F4:349.2,G4:392,A4:440,C5:523.3,D5:587.3};
-const TUNE='C4 1,F4 1.5,F4 .5,F4 1,A4 1,G4 1.5,F4 .5,G4 1,A4 1,F4 1.5,F4 .5,A4 1,C5 1,D5 3,D5 1,C5 1.5,A4 .5,A4 1,F4 1,G4 1.5,F4 .5,G4 1,A4 1,F4 1.5,D4 .5,D4 1,C4 1,F4 3'.split(',').map(s=>s.split(' '));
-function note(f,t,d){[[1,.16],[2,.04],[3,.015]].forEach(([m,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m*2;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.9);o.connect(g).connect(master);o.start(t);o.stop(t+d+1)})}
+const hz=m=>440*Math.pow(2,(m-69)/12);             // MIDI note number to frequency
+const CHORDS=[[50,57,62,66],[45,57,61,64],[47,54,59,62],[42,54,57,61],[43,55,59,62],[38,54,57,62],[43,55,59,62],[45,57,61,64]];
+const LINES=[[78,76,74,73,71,69,71,73],[74,73,71,69,67,66,67,64]];   // the two famous voices
+function note(f,t,d,v){[[1,v],[2,v*.22],[3,v*.08]].forEach(([m,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.05)})}
 function music(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ac=new AC();master=ac.createGain();master.connect(ac.destination);
-  let t=ac.currentTime+.2,i=0;timer=setInterval(()=>{while(t<ac.currentTime+.6){const[n,b]=TUNE[i],d=b*.6;note(N[n],t,d);t+=d;if(++i===TUNE.length){i=0;t+=2}}},100)}
+  let t=ac.currentTime+.2,i=0;timer=setInterval(()=>{while(t<ac.currentTime+.8){const bar=i%8,pass=Math.floor(i/8)%3,c=CHORDS[bar];
+    note(hz(c[0]),t,2.2,.11);[c[1],c[2],c[3],c[2]].forEach((n,k)=>note(hz(n),t+k*.45,1.3,.055));
+    if(pass)note(hz(LINES[pass-1][bar]),t,2.4,.14);
+    t+=1.8;i++}},100)}
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 const row=document.querySelector('.row');
 [1,2,6,8,9].forEach((k,i)=>{const m=new Image();m.src=BEARS[k];m.alt='';m.style.animationDelay=i*.5+'s';m.onclick=()=>m.classList.toggle('big');row.appendChild(m)});
