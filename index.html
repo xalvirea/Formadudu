@@ -437,17 +437,25 @@ function countdown(cy,now){
   const left=new Date(2027,0,1)-Date.now();
   if(left<=-7*864e5)return;
   x.save();x.textAlign='center';x.textBaseline='middle';
-  const card=(px,w,h)=>{x.fillStyle='#ffc96b44';x.beginPath();x.roundRect?x.roundRect(px-3,cy-h/2-3,w+6,h+6,15):x.rect(px-3,cy-h/2-3,w+6,h+6);x.fill();
-    const g=x.createLinearGradient(0,cy-h/2,0,cy+h/2);g.addColorStop(0,'#fffaf0');g.addColorStop(1,'#ffe3ea');
-    x.fillStyle=g;x.strokeStyle='#ffcf7a';x.lineWidth=1.5;x.beginPath();x.roundRect?x.roundRect(px,cy-h/2,w,h,12):x.rect(px,cy-h/2,w,h);x.fill();x.stroke()};
-  if(left<=0){card(W/2-124,248,40);x.fillStyle='#c2255c';x.font='bold 17px system-ui';x.fillText('🎆 Happy New Year 2027 ❤️',W/2,cy+1)}
+  const top=cy-24;
+  const box=(px,py,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(px,py,w,h,r):x.rect(px,py,w,h)};
+  const gold=(a,b)=>{const g=x.createLinearGradient(0,a,0,b);g.addColorStop(0,'#fff6cf');g.addColorStop(.45,'#f2c766');g.addColorStop(.7,'#c8912f');g.addColorStop(1,'#ffe7a3');return g};
+  // ruby velvet card with a double gold frame
+  const card=(px,w,h)=>{
+    x.fillStyle='#0006';box(px,top+4,w,h,13);x.fill();
+    x.fillStyle=gold(top,top+h);box(px,top,w,h,13);x.fill();
+    const g=x.createLinearGradient(0,top,0,top+h);g.addColorStop(0,'#a3173f');g.addColorStop(.5,'#6d0c2c');g.addColorStop(1,'#3d0620');
+    x.fillStyle=g;box(px+2,top+2,w-4,h-4,11);x.fill();
+    x.strokeStyle='#f2c76666';x.lineWidth=1;box(px+4.5,top+4.5,w-9,h-9,9);x.stroke();
+    x.fillStyle='#ffffff1c';box(px+5,top+5,w-10,h*.34,8);x.fill()};
+  if(left<=0){card(W/2-132,264,46);x.fillStyle=gold(top+12,top+34);x.font='bold 18px Georgia,serif';x.fillText('🎆 Happy New Year 2027 ❤️',W/2,top+24)}
   else{const sec=Math.ceil(left/1000), d=Math.floor(sec/86400);
-    const parts=[[Math.floor(sec/3600)%24,'HOURS'],[Math.floor(sec/60)%60,'MIN'],[sec%60,'SEC']];if(d)parts.unshift([d,'DAYS']);
-    const w=56,gap=12,x0=W/2-(parts.length*(w+gap)-gap)/2;
-    parts.forEach(([v,label],k)=>{const px=x0+k*(w+gap);card(px,w,42);
-      x.fillStyle='#c2255c';x.font='bold 21px system-ui';x.fillText(String(v).padStart(2,'0'),px+w/2,cy-6);
-      x.fillStyle='#8a5a2a';x.font='bold 9px system-ui';x.fillText(label,px+w/2,cy+12);
-      if(k){x.fillStyle='#ffe9b0';x.font='bold 18px system-ui';x.fillText(':',px-gap/2,cy-3)}})}
+    const parts=[[Math.floor(sec/3600)%24,'HOURS'],[Math.floor(sec/60)%60,'MINUTES'],[sec%60,'SECONDS']];if(d)parts.unshift([d,'DAYS']);
+    const w=62,h=50,gap=14,x0=W/2-(parts.length*(w+gap)-gap)/2;
+    parts.forEach(([v,label],k)=>{const px=x0+k*(w+gap);card(px,w,h);
+      x.fillStyle=gold(top+8,top+32);x.font='bold 25px Georgia,serif';x.fillText(String(v).padStart(2,'0'),px+w/2,top+21);
+      x.fillStyle='#ffe6ea';x.font='600 8px system-ui';x.fillText(label,px+w/2,top+39);
+      if(k){x.fillStyle='#f6d27e';[-7,7].forEach(o=>{x.beginPath();x.arc(px-gap/2,top+h/2+o,2.2,0,7);x.fill()})}})}
   x.restore();
 }
 function fireworks(now,dt){pace(dt);
